@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Smart Campus Assistant — Demo</title>
+<style>
+:root{--bg:#f6f8fb;--card:#ffffff;--accent:#2563eb}
+body{margin:0;font-family:Inter,Segoe UI,Arial,Helvetica,sans-serif;background:var(--bg);display:flex;align-items:center;justify-content:center;height:100vh}
+.container{width:420px;height:700px;background:var(--card);border-radius:12px;box-shadow:0 10px 30px rgba(2,6,23,0.08);display:flex;flex-direction:column;overflow:hidden}
+.header{padding:14px 16px;border-bottom:1px solid #f0f2f6;display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#06b6d4);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.title{font-weight:600;font-size:16px}
+.chat{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.9))}
+.msg{max-width:78%;padding:10px 14px;border-radius:12px;line-height:1.35;word-wrap:break-word}
+.msg.bot{align-self:flex-start;background:#f1f5f9;border-top-left-radius:6px}
+.msg.user{align-self:flex-end;background:#dbeafe;border-top-right-radius:6px}
+.inputbar{display:flex;padding:12px;border-top:1px solid #f0f2f6;gap:8px}
+#userInput{flex:1;padding:10px 12px;border-radius:999px;border:1px solid #e6eefb;outline:none}
+button.send{background:var(--accent);color:#fff;border:none;padding:10px 14px;border-radius:999px;cursor:pointer}
+.quick{display:flex;gap:8px;padding:10px 16px 6px 16px;flex-wrap:wrap}
+.quick button{background:#fff;border:1px solid #e6eefb;padding:6px 10px;border-radius:999px;cursor:pointer}
+.loader{width:16px;height:16px;border-radius:50%;border:3px solid #e6eefb;border-top-color:var(--accent);animation:spin 1s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.footer-note{font-size:12px;color:#666;text-align:center;padding:8px}
+small.meta{display:block;color:#777;margin-top:6px;font-size:12px}
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">CA</div>
+      <div>
+        <div class="title">Smart Campus Assistant</div>
+        <small class="meta">Ask about library, hostel, timetable, dining...</small>
+      </div>
+    </div>
+
+    <div class="chat" id="chatbox">
+      <div class="msg bot"><strong>Assistant:</strong> Hi — I'm your campus assistant. Try: "library timings" or "how to apply for hostel".</div>
+    </div>
+
+    <div class="quick">
+      <button onclick="quickSend('Library timings')">Library timings</button>
+      <button onclick="quickSend('Cafeteria timing')">Cafeteria timing</button>
+      <button onclick="quickSend('How to apply for hostel')">Hostel application</button>
+      <button onclick="quickSend('Where is admin office')">Admin office</button>
+    </div>
+
+    <div class="inputbar">
+      <input id="userInput" placeholder="Type a message and press Enter" onkeydown="handleKey(event)">
+      <button class="send" onclick="sendMessage()">Send</button>
+    </div>
+    <div class="footer-note">Local demo • Press Ctrl+C in the server terminal to stop</div>
+  </div>
+
+<script>
+const chatbox = document.getElementById('chatbox');
+const input = document.getElementById('userInput');
+
+function escapeHtml(text){
+  return text
+    .replaceAll('&','&amp;')
+    .replaceAll('<','&lt;')
+    .replaceAll('>','&gt;')
+    .replaceAll('"','&quot;');
+}
+
+function appendMessage(text, who='bot'){
+  const d = document.createElement('div');
+  d.className = 'msg ' + (who === 'user' ? 'user' : 'bot');
+  d.innerHTML = '<strong>' + (who==='user' ? 'You:' : 'Assistant:') + '</strong> ' + text;
+  chatbox.appendChild(d);
+  chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+function setLoader(on=true){
+  if(on){
+    const d = document.createElement('div');
+    d.id = 'loader';
+    d.className = 'msg bot';
+    d.innerHTML = '<span class="loader"></span> Thinking...';
+    chatbox.appendChild(d);
+    chatbox.scrollTop = chatbox.scrollHeight;
+  } else {
+    const el = document.getElementById('loader');
+    if(el) el.remove();
+  }
+}
+
+async function sendMessage(){
+  const text = input.value.trim();
+  if(!text) return;
+  appendMessage(escapeHtml(text), 'user');
+  input.value = '';
+  setLoader(true);
+
+  try{
+    const res = await fetch('/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: text})
+    });
+    const data = await res.json();
+    setLoader(false);
+    appendMessage(escapeHtml(data.reply || 'No reply.'), 'bot');
+  } catch(err){
+    setLoader(false);
+    appendMessage('Error connecting to server: ' + err.message, 'bot');
+  }
+}
+
+function quickSend(t){ input.value = t; sendMessage(); }
+function handleKey(e){ if(e.key === 'Enter') sendMessage(); }
+</script>
+</body>
+</html>

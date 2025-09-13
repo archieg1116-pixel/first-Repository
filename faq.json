@@ -1,0 +1,14 @@
+[
+  {
+    "question": "Where is the library located?",
+    "answer": "The library is in Block B on the 2nd floor. Weekdays: 8:00 AM - 10:00 PM."
+  },
+  {
+    "question": "How to apply for hostel?",
+    "answer": "Hostel applications are on the admin portal (https://campus.example.edu/hostel). You'll need your admission ID and fee receipt."
+  },
+  {
+    "question": "Cafeteria timings",
+    "answer": "Main cafeteria: 8:00 AM - 8:00 PM. Coffee shop: 9:00 AM - 6:00 PM."
+  }
+]
